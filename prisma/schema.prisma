@@ -1,86 +1,51 @@
-datasource db {
-  provider = "sqlite"
-  url      = "file:./dev.db"
-}
+// Prisma schema for TransitOps – SQLite backend
+// SQLite doesn't support native enums, so we use String with validation at the app layer.
 
 generator client {
   provider = "prisma-client-js"
+  output   = "./generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+
+model User {
+  id                  Int       @id @default(autoincrement())
+  name                String
+  email               String    @unique
+  passwordHash        String
+  role                String    // FleetManager | Dispatcher | SafetyOfficer | FinancialAnalyst
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 }
 
 model Vehicle {
-  id              Int              @id @default(autoincrement())
-  status          String           @default("Available")
+  id              Int      @id @default(autoincrement())
+  regNumber       String   @unique
+  name            String
+  type            String   // Van | Truck | Mini | Bus
   maxLoadKg       Float
-  odometer        Float            @default(0)
-  acquisitionCost Float?
-  
-  trips           Trip[]
-  maintenanceLogs MaintenanceLog[]
-  fuelLogs        FuelLog[]
-  expenses        Expense[]
+  odometer        Float    @default(0)
+  acquisitionCost Float
+  status          String   @default("Available") // Available | OnTrip | InShop | Retired
+  region          String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }
 
 model Driver {
-  id            Int      @id @default(autoincrement())
-  status        String   @default("Available")
-  licenseExpiry DateTime
-  
-  trips         Trip[]
-}
-
-model Trip {
-  id              Int        @id @default(autoincrement())
-  source          String
-  destination     String
-  vehicleId       Int
-  driverId        Int
-  cargoWeight     Float
-  plannedDistance Float
-  actualDistance  Float?
-  fuelConsumed    Float?
-  status          String     @default("Draft")
-  createdAt       DateTime   @default(now())
-  completedAt     DateTime?
-
-  // Relations
-  vehicle Vehicle   @relation(fields: [vehicleId], references: [id])
-  driver  Driver    @relation(fields: [driverId], references: [id])
-  Expense Expense[]
-}
-
-model MaintenanceLog {
-  id          Int               @id @default(autoincrement())
-  vehicleId   Int
-  description String
-  cost        Float
-  startDate   DateTime          @default(now())
-  endDate     DateTime?
-  status      String            @default("Active")
-
-  // Relations
-  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
-}
-
-model FuelLog {
-  id        Int      @id @default(autoincrement())
-  vehicleId Int
-  liters    Float
-  cost      Float
-  date      DateTime @default(now())
-
-  // Relations
-  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
-}
-
-model Expense {
-  id        Int         @id @default(autoincrement())
-  vehicleId Int
-  tripId    Int?
-  type      String
-  amount    Float
-  date      DateTime    @default(now())
-
-  // Relations
-  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
-  trip    Trip?   @relation(fields: [tripId], references: [id])
+  id              Int      @id @default(autoincrement())
+  name            String
+  licenseNumber   String   @unique
+  licenseCategory String
+  licenseExpiry   DateTime
+  contact         String
+  safetyScore     Int      @default(100)
+  status          String   @default("Available") // Available | OnTrip | OffDuty | Suspended
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }
